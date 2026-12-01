@@ -1,0 +1,20 @@
+# Build output
+/build/
+/app/build/
+/.gradle/
+/.kotlin/
+/dist/
+*.apk
+*.aab
+
+# Local config / secrets - never commit signing material
+local.properties
+keystore.properties
+*.jks
+*.keystore
+*.p12
+
+# IDE
+.idea/
+*.iml
+.DS_Store

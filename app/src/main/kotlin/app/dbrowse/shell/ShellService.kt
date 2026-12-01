@@ -1,0 +1,25 @@
+package app.dbrowse.shell
+
+import kotlin.system.exitProcess
+
+/**
+ * Runs inside the privileged process that Shizuku starts (adb "shell" uid, or root).
+ * Shizuku instantiates it by class name, so it needs a public no-arg constructor.
+ * Only the app that owns this class can obtain its binder.
+ */
+class ShellService : IShellService.Stub() {
+    private val ops = ShellOps(ProcessRunner())
+
+    override fun destroy() {
+        exitProcess(0)
+    }
+
+    override fun uninstallForUser(packageName: String, userId: Int): String =
+        ops.uninstallForUser(packageName, userId).encode()
+
+    override fun installExisting(packageName: String, userId: Int): String =
+        ops.installExisting(packageName, userId).encode()
+
+    override fun listPackages(userId: Int, includeUninstalled: Boolean): String =
+        ops.listPackages(userId, includeUninstalled).encode()
+}

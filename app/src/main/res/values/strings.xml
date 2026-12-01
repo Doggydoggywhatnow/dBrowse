@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">dBrowse</string>
+
+    <string name="tab_browsers">Browsers</string>
+    <string name="tab_removed">Removed</string>
+    <string name="action_privacy">Privacy</string>
+
+    <!-- Shizuku status card -->
+    <string name="shizuku_title">Shizuku</string>
+    <string name="shizuku_not_installed">Removing built-in browsers needs Shizuku, a free helper that grants one-time adb-level access without root. Install it, start it, then come back.</string>
+    <string name="shizuku_not_running">Shizuku is installed but not running. Open it and start it (on GrapheneOS: turn on Wireless debugging in Developer options, then choose \"Start via Wireless debugging\" in Shizuku). It must be restarted after every reboot.</string>
+    <string name="shizuku_unsupported">The installed Shizuku is too old. Please update it.</string>
+    <string name="shizuku_needs_permission">Shizuku is running. dBrowse needs your permission to use it.</string>
+    <string name="shizuku_denied">Access was denied. Open Shizuku, find dBrowse under authorized apps, and allow it.</string>
+    <string name="shizuku_connecting">Connecting to Shizuku…</string>
+    <string name="shizuku_ready">Connected. System browsers can be removed.</string>
+    <string name="shizuku_ready_root">Connected (root). System browsers can be removed.</string>
+    <string name="action_get_shizuku">Get Shizuku</string>
+    <string name="action_open_shizuku">Open Shizuku</string>
+    <string name="action_grant">Grant access</string>
+    <string name="msg_shizuku_url_copied">No browser available to open the link. The Shizuku download address was copied instead.</string>
+
+    <!-- Browser list -->
+    <string name="loading">Looking for browsers…</string>
+    <string name="no_browsers">No browsers are installed.</string>
+    <string name="badge_system">System</string>
+    <string name="badge_default">Default</string>
+    <string name="badge_protected">Protected</string>
+    <string name="protected_self">This is dBrowse itself.</string>
+    <string name="protected_webview">This app provides Android System WebView. Removing it would break other apps, so it cannot be removed.</string>
+    <string name="protected_critical">Essential system component. It cannot be removed.</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_removing">Removing…</string>
+    <string name="action_copy_adb">Copy adb command</string>
+    <string name="msg_adb_copied">Command copied. Run it from a computer with USB debugging on.</string>
+    <string name="version_format">Version %1$s</string>
+
+    <!-- Confirm dialog -->
+    <string name="confirm_title">Remove %1$s?</string>
+    <string name="confirm_system">This removes the built-in app for your user. Its files stay on the system partition, so you can bring it back from the Removed tab, and a factory reset also restores it. Its data is deleted.</string>
+    <string name="confirm_user">Android will ask you to confirm uninstalling this app.</string>
+    <string name="confirm_default">It is your default browser. Links will open in another browser, or ask which one to use.</string>
+    <string name="confirm_last">This is the ONLY browser on this device. After removing it, links will not open until you install another browser or restore this one.</string>
+    <string name="confirm_last_check">I understand I will have no browser</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_close">Close</string>
+
+    <!-- Removed tab -->
+    <string name="removed_empty">Nothing to restore. Browsers you remove with dBrowse appear here.</string>
+    <string name="removed_note">Restoring brings back the original built-in app. Settings and data from before removal are not recovered.</string>
+    <string name="action_restore">Restore</string>
+    <string name="action_restoring">Restoring…</string>
+    <string name="action_copy_restore_adb">Copy adb restore command</string>
+
+    <!-- Result messages -->
+    <string name="msg_shizuku_not_ready">Shizuku is not connected.</string>
+    <string name="msg_removed">%1$s removed.</string>
+    <string name="msg_remove_failed">Could not remove %1$s: %2$s</string>
+    <string name="msg_restored">%1$s restored.</string>
+    <string name="msg_restore_failed">Could not restore %1$s: %2$s</string>
+
+    <!-- Privacy dialog -->
+    <string name="privacy_title">Privacy and security</string>
+    <string name="privacy_body">• No internet permission: dBrowse cannot send anything off your device.\n• No analytics, ads, accounts, or tracking.\n• It only sees apps that open web links (browsers). It cannot see your other apps.\n• The only thing it stores is the names of browsers you removed, so you can restore them. That list is excluded from backups.\n• Removal happens through Shizuku, which you control and can stop at any time. The helper it runs can only uninstall, restore, and list packages, and refuses essential system components.\n• Removing a system app only affects your user; it is reversible.</string>
+</resources>

@@ -20,4 +20,13 @@ interface IShellService {
 
     // pm list packages --user <userId> [-u]
     String listPackages(int userId, boolean includeUninstalled) = 3;
+
+    // pm disable-user --user <userId> <packageName>
+    String disableForUser(String packageName, int userId) = 4;
+
+    // pm enable --user <userId> <packageName>
+    String enableForUser(String packageName, int userId) = 5;
+
+    // pm list packages -d --user <userId>
+    String listDisabledPackages(int userId) = 6;
 }

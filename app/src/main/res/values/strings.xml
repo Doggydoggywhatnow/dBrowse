@@ -3,7 +3,7 @@
     <string name="app_name">dBrowse</string>
 
     <string name="tab_browsers">Browsers</string>
-    <string name="tab_removed">Removed</string>
+    <string name="tab_removed">Restore</string>
     <string name="action_privacy">Privacy</string>
 
     <!-- Shizuku status card -->
@@ -38,7 +38,7 @@
 
     <!-- Confirm dialog -->
     <string name="confirm_title">Remove %1$s?</string>
-    <string name="confirm_system">This removes the built-in app for your user. Its files stay on the system partition, so you can bring it back from the Removed tab, and a factory reset also restores it. Its data is deleted.</string>
+    <string name="confirm_system">This removes the built-in app for your user. Its files stay on the system partition, so you can bring it back from the Restore tab, and a factory reset also restores it. Its data is deleted.</string>
     <string name="confirm_user">Android will ask you to confirm uninstalling this app.</string>
     <string name="confirm_default">It is your default browser. Links will open in another browser, or ask which one to use.</string>
     <string name="confirm_last">This is the ONLY browser on this device. After removing it, links will not open until you install another browser or restore this one.</string>
@@ -47,10 +47,14 @@
     <string name="action_close">Close</string>
 
     <!-- Removed tab -->
-    <string name="removed_empty">Nothing to restore. Browsers you remove with dBrowse appear here.</string>
-    <string name="removed_note">Restoring brings back the original built-in app. Settings and data from before removal are not recovered.</string>
+    <string name="removed_empty">Nothing to restore. Browsers you remove or disable with dBrowse appear here.</string>
+    <string name="removed_note">Restore brings back the original built-in app of a removed browser (its settings and data are not recovered). Enable turns a disabled browser back on.</string>
     <string name="action_restore">Restore</string>
     <string name="action_restoring">Restoring…</string>
+    <string name="action_enable">Enable</string>
+    <string name="action_enabling">Enabling…</string>
+    <string name="state_removed">Removed</string>
+    <string name="state_disabled">Disabled</string>
     <string name="action_copy_restore_adb">Copy adb restore command</string>
 
     <!-- Result messages -->
@@ -58,6 +62,10 @@
     <string name="msg_removed">%1$s removed.</string>
     <string name="msg_removed_kept">%1$s removed. The system refused to delete its data, so the data was kept; restoring brings it back.</string>
     <string name="error_remove_title">Could not remove %1$s</string>
+    <string name="error_disable_hint">Android only lets root remove some system apps. You can disable this one instead: it stops running and can no longer open links. Its data stays on the device. Turn it back on from the Restore tab.</string>
+    <string name="action_disable_instead">Disable instead</string>
+    <string name="error_disable_title">Could not disable %1$s</string>
+    <string name="msg_disabled">%1$s disabled. Turn it back on from the Restore tab.</string>
     <string name="error_hint">This is the exact output from the system. Long-press to select, or tap Copy.</string>
     <string name="action_copy">Copy</string>
     <string name="msg_error_copied">Copied.</string>

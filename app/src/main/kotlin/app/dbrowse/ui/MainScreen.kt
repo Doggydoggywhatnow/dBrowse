@@ -68,6 +68,8 @@ import app.dbrowse.Policy
 import app.dbrowse.ProtectionReason
 import app.dbrowse.R
 import app.dbrowse.RemoveMethod
+import app.dbrowse.RestorableApp
+import app.dbrowse.RestoreKind
 import app.dbrowse.ShizukuController
 import app.dbrowse.ShizukuStatus
 import app.dbrowse.UiEvent
@@ -121,7 +123,7 @@ fun MainScreen(viewModel: MainViewModel) {
                 )
             } else {
                 RemovedTab(
-                    removed = state.removed,
+                    items = state.removed,
                     ready = state.shizuku is ShizukuStatus.Ready,
                     busy = state.busyPackage,
                     userId = viewModel.userId,
@@ -152,6 +154,13 @@ fun MainScreen(viewModel: MainViewModel) {
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    e.disablePackage?.let { pkg ->
+                        Text(stringResource(R.string.error_disable_hint), style = MaterialTheme.typography.bodyMedium)
+                        Button(onClick = {
+                            error = null
+                            viewModel.disable(pkg)
+                        }) { Text(stringResource(R.string.action_disable_instead)) }
+                    }
                     Text(stringResource(R.string.error_hint), style = MaterialTheme.typography.bodySmall)
                     SelectionContainer {
                         Text(e.details, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
@@ -342,11 +351,11 @@ private fun Badge(text: String) {
 
 @Composable
 private fun RemovedTab(
-    removed: List<String>,
+    items: List<RestorableApp>,
     ready: Boolean,
     busy: String?,
     userId: Int,
-    onRestore: (String) -> Unit,
+    onRestore: (RestorableApp) -> Unit,
 ) {
     val context = LocalContext.current
     LazyColumn(
@@ -355,20 +364,31 @@ private fun RemovedTab(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { Text(stringResource(R.string.removed_note), style = MaterialTheme.typography.bodySmall) }
-        if (removed.isEmpty()) {
+        if (items.isEmpty()) {
             item { Text(stringResource(R.string.removed_empty)) }
         }
-        items(removed, key = { it }) { pkg ->
+        items(items, key = { it.packageName }) { item ->
+            val removed = item.kind == RestoreKind.REMOVED
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(pkg, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium)
+                    Text(item.packageName, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium)
+                    Row {
+                        Badge(stringResource(if (removed) R.string.state_removed else R.string.state_disabled))
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { onRestore(pkg) }, enabled = ready && busy == null) {
-                            Text(stringResource(if (busy == pkg) R.string.action_restoring else R.string.action_restore))
+                        Button(onClick = { onRestore(item) }, enabled = ready && busy == null) {
+                            val label = when {
+                                busy == item.packageName -> if (removed) R.string.action_restoring else R.string.action_enabling
+                                removed -> R.string.action_restore
+                                else -> R.string.action_enable
+                            }
+                            Text(stringResource(label))
                         }
                         if (!ready) {
                             OutlinedButton(onClick = {
-                                Policy.adbRestoreCommand(pkg, userId)?.let {
+                                val command = if (removed) Policy.adbRestoreCommand(item.packageName, userId)
+                                else Policy.adbEnableCommand(item.packageName, userId)
+                                command?.let {
                                     copyToClipboard(context, it)
                                     toastLike(context, R.string.msg_adb_copied)
                                 }

@@ -11,7 +11,7 @@ No root is required.
 
 | Browser type | What dBrowse does |
 | --- | --- |
-| System / built-in | Asks the Shizuku helper to run `pm uninstall --user <you> <package>`. Only your user is affected; the app stays on the read-only system partition, so it is **reversible** (Removed tab, or a factory reset). |
+| System / built-in | Asks the Shizuku helper to run `pm uninstall --user <you> <package>`. Only your user is affected; the app stays on the read-only system partition, so it is **reversible** (Restore tab, or a factory reset). If the system refuses (some builds answer "only root can delete system app for a particular user"), dBrowse shows the exact output and offers **Disable instead** (`pm disable-user`): the app stops running and can't open links, and **Enable** on the Restore tab turns it back on. Disabling is not removal: the app and its data stay on the device. |
 | User-installed | Opens Android's normal uninstall dialog. |
 | Shizuku not available | Shows a **Copy adb command** button so you can run the same command from a computer. |
 
@@ -27,14 +27,14 @@ No root is required.
 - **No `INTERNET` permission.** The app cannot send data anywhere. No analytics, ads, accounts or tracking.
 - **Does not request `QUERY_ALL_PACKAGES`.** A narrow `<queries>` entry means it only sees apps that open web links.
 - The only stored data is the list of browsers you removed (for the Restore tab), in app-private storage, excluded from all backups and device transfers (`allowBackup=false`).
-- The privileged helper exposes exactly three operations (uninstall / install-existing / list packages), validates package names, runs fixed argument vectors (never a shell string) with a timeout, and is only reachable by this app.
+- The privileged helper exposes a fixed set of `pm` operations (uninstall, install-existing, disable-user, enable, list packages), validates package names, runs fixed argument vectors (never a shell string) with a timeout, and is only reachable by this app.
 - Release builds are minified, log nothing, and omit Google's dependency-metadata blob. Gradle dependencies are pinned with checksums (`gradle/verification-metadata.xml`) and the Gradle wrapper is checksum-pinned.
 
 ## Using it
 
 1. Install and start **Shizuku**. On GrapheneOS: Settings → Developer options → enable *Wireless debugging*, then in Shizuku choose *Start via Wireless debugging*. Shizuku must be restarted after each reboot.
 2. Open dBrowse and tap **Grant access** in the Shizuku card.
-3. Tap **Remove** on a browser and confirm. Use the **Removed** tab to restore anything.
+3. Tap **Remove** on a browser and confirm. Use the **Restore** tab to bring back or re-enable anything.
 
 ## Building
 

@@ -35,6 +35,11 @@ object Policy {
             "adb shell pm uninstall --user $userId $packageName"
         } else null
 
+    fun adbEnableCommand(packageName: String, userId: Int): String? =
+        if (PackageNames.isValid(packageName) && userId >= 0) {
+            "adb shell pm enable --user $userId $packageName"
+        } else null
+
     fun adbRestoreCommand(packageName: String, userId: Int): String? =
         if (PackageNames.isValid(packageName) && userId >= 0) {
             "adb shell pm install-existing --user $userId $packageName"

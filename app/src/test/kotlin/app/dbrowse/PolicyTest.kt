@@ -73,10 +73,16 @@ class PolicyTest {
         ops.installExisting("app.vanadium.browser", 10)
         ops.listPackages(0, true)
         ops.uninstallForUser("app.vanadium.browser", 0, keepData = true)
+        ops.disableForUser("app.vanadium.browser", 0)
+        ops.enableForUser("app.vanadium.browser", 0)
+        ops.listDisabledPackages(0)
         assertEquals(listOf("/system/bin/pm", "uninstall", "--user", "0", "app.vanadium.browser"), seen[0])
         assertEquals(listOf("/system/bin/pm", "install-existing", "--user", "10", "app.vanadium.browser"), seen[1])
         assertEquals(listOf("/system/bin/pm", "list", "packages", "--user", "0", "-u"), seen[2])
         assertEquals(listOf("/system/bin/pm", "uninstall", "-k", "--user", "0", "app.vanadium.browser"), seen[3])
+        assertEquals(listOf("/system/bin/pm", "disable-user", "--user", "0", "app.vanadium.browser"), seen[4])
+        assertEquals(listOf("/system/bin/pm", "enable", "--user", "0", "app.vanadium.browser"), seen[5])
+        assertEquals(listOf("/system/bin/pm", "list", "packages", "-d", "--user", "0"), seen[6])
     }
 
     @Test fun shellOpsRefusesBadInput() {
@@ -88,6 +94,9 @@ class PolicyTest {
         assertFalse(ops.uninstallForUser("x; reboot", 0).isSuccess)
         assertFalse(ops.uninstallForUser("app.vanadium.browser", -1).isSuccess)
         assertFalse(ops.listPackages(-1, false).isSuccess)
+        assertFalse(ops.disableForUser("com.android.systemui", 0).isSuccess)
+        assertFalse(ops.enableForUser("x; reboot", 0).isSuccess)
+        assertFalse(ops.listDisabledPackages(-1).isSuccess)
         assertFalse(ran)
     }
 }

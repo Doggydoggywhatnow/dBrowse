@@ -7,11 +7,11 @@ import app.dbrowse.shell.PackageNames
  * The only data dBrowse persists: package names of browsers it removed, so they can be
  * restored. Stored in app-private storage and excluded from every backup/transfer.
  */
-class RemovedStore(context: Context) {
+class RemovedStore(context: Context, private val key: String = "packages") {
     private val prefs = context.getSharedPreferences("removed", Context.MODE_PRIVATE)
 
     fun all(): Set<String> =
-        (prefs.getStringSet(KEY, emptySet()) ?: emptySet()).filter(PackageNames::isValid).toSet()
+        (prefs.getStringSet(key, emptySet()) ?: emptySet()).filter(PackageNames::isValid).toSet()
 
     fun add(packageName: String) = write(all() + packageName)
 
@@ -20,10 +20,6 @@ class RemovedStore(context: Context) {
     fun retainOnly(keep: Set<String>) = write(all().intersect(keep))
 
     private fun write(value: Set<String>) {
-        prefs.edit().putStringSet(KEY, value).apply()
-    }
-
-    private companion object {
-        const val KEY = "packages"
+        prefs.edit().putStringSet(key, value).apply()
     }
 }

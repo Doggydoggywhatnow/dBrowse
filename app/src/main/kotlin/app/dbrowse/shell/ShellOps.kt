@@ -80,6 +80,19 @@ class ShellOps(
         guard(packageName, userId)
             ?: runner.run(listOf(pm, "install-existing", "--user", userId.toString(), packageName))
 
+    fun disableForUser(packageName: String, userId: Int): CommandResult =
+        guard(packageName, userId)
+            ?: runner.run(listOf(pm, "disable-user", "--user", userId.toString(), packageName))
+
+    fun enableForUser(packageName: String, userId: Int): CommandResult =
+        guard(packageName, userId)
+            ?: runner.run(listOf(pm, "enable", "--user", userId.toString(), packageName))
+
+    fun listDisabledPackages(userId: Int): CommandResult {
+        if (userId < 0) return CommandResult(-1, "invalid user id")
+        return runner.run(listOf(pm, "list", "packages", "-d", "--user", userId.toString()))
+    }
+
     fun listPackages(userId: Int, includeUninstalled: Boolean): CommandResult {
         if (userId < 0) return CommandResult(-1, "invalid user id")
         val args = mutableListOf(pm, "list", "packages", "--user", userId.toString())

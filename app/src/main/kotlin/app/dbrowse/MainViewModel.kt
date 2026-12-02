@@ -18,10 +18,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+enum class RestoreKind { REMOVED, DISABLED }
+
+data class RestorableApp(val packageName: String, val kind: RestoreKind)
+
 data class UiState(
     val loading: Boolean = true,
     val browsers: List<BrowserApp> = emptyList(),
-    val removed: List<String> = emptyList(),
+    val removed: List<RestorableApp> = emptyList(),
     val shizuku: ShizukuStatus = ShizukuStatus.NotRunning,
     val busyPackage: String? = null,
 )
@@ -29,7 +33,8 @@ data class UiState(
 sealed interface UiEvent {
     class Message(@param:StringRes val resId: Int, vararg val args: Any) : UiEvent
     class LaunchSystemUninstall(val packageName: String) : UiEvent
-    class Error(val title: String, val details: String) : UiEvent
+    /** [disablePackage] is set when disabling the app is offered as an alternative to removal. */
+    class Error(val title: String, val details: String, val disablePackage: String? = null) : UiEvent
 }
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -37,7 +42,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     @SuppressLint("StaticFieldLeak")
     private val context = app.applicationContext
     private val scanner = BrowserScanner(context.packageManager, context.packageName)
-    private val store = RemovedStore(context)
+    private val store = RemovedStore(context, "packages")
+    private val disabledStore = RemovedStore(context, "disabled")
     val shizuku = ShizukuController(context)
 
     /** Android user this app runs in (0 for the owner profile). */
@@ -88,6 +94,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         !outcome.success -> UiEvent.Error(
                             context.getString(R.string.error_remove_title, browser.label),
                             outcome.details,
+                            disablePackage = browser.packageName,
                         )
                         outcome.keptData -> UiEvent.Message(R.string.msg_removed_kept, browser.label)
                         else -> UiEvent.Message(R.string.msg_removed, browser.label)
@@ -98,7 +105,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun restore(packageName: String) {
+    /**
+     * Fallback when the system refuses removal (e.g. "only root can delete system app for a particular
+     * user"): `pm disable-user` hides the app and stops it handling links, and is reversible.
+     */
+    fun disable(packageName: String) {
         if (_state.value.busyPackage != null) return
         viewModelScope.launch {
             val svc = shizuku.service
@@ -107,10 +118,48 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 return@launch
             }
             _state.update { it.copy(busyPackage = packageName) }
-            val result = withContext(Dispatchers.IO) { call { svc.installExisting(packageName, userId) } }
+            val result = withContext(Dispatchers.IO) { call { svc.disableForUser(packageName, userId) } }
             _state.update { it.copy(busyPackage = null) }
-            if (result.isSuccess && result.output.contains("installed for user")) {
-                store.remove(packageName)
+            if (result.isSuccess && result.output.contains("disabled")) {
+                disabledStore.add(packageName)
+                _events.trySend(UiEvent.Message(R.string.msg_disabled, packageName))
+            } else {
+                _events.trySend(
+                    UiEvent.Error(
+                        context.getString(R.string.error_disable_title, packageName),
+                        "$ pm disable-user --user $userId $packageName\nexit ${result.exitCode}: ${result.output.ifBlank { "(no output)" }}",
+                    ),
+                )
+            }
+            refresh()
+        }
+    }
+
+    fun restore(item: RestorableApp) {
+        if (_state.value.busyPackage != null) return
+        val packageName = item.packageName
+        viewModelScope.launch {
+            val svc = shizuku.service
+            if (svc == null) {
+                _events.trySend(UiEvent.Message(R.string.msg_shizuku_not_ready))
+                return@launch
+            }
+            _state.update { it.copy(busyPackage = packageName) }
+            val result = withContext(Dispatchers.IO) {
+                call {
+                    when (item.kind) {
+                        RestoreKind.REMOVED -> svc.installExisting(packageName, userId)
+                        RestoreKind.DISABLED -> svc.enableForUser(packageName, userId)
+                    }
+                }
+            }
+            _state.update { it.copy(busyPackage = null) }
+            val ok = result.isSuccess && when (item.kind) {
+                RestoreKind.REMOVED -> result.output.contains("installed for user")
+                RestoreKind.DISABLED -> result.output.contains("enabled")
+            }
+            if (ok) {
+                if (item.kind == RestoreKind.REMOVED) store.remove(packageName) else disabledStore.remove(packageName)
                 _events.trySend(UiEvent.Message(R.string.msg_restored, packageName))
             } else {
                 _events.trySend(UiEvent.Message(R.string.msg_restore_failed, packageName, result.output.lineSequence().firstOrNull().orEmpty()))
@@ -162,17 +211,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun installedPackages(svc: IShellService): Set<String> =
         PackageListParser.parse(call { svc.listPackages(userId, false) }.output)
 
-    /** Removed-for-this-user packages we can offer to restore: ones we removed, plus known browsers removed elsewhere. */
-    private fun loadRemoved(): List<String> {
-        val recorded = store.all()
-        val svc = shizuku.service ?: return recorded.sorted()
+    /** Apps we can offer to bring back: removed for this user, or disabled, that we recorded or recognise as browsers. */
+    private fun loadRemoved(): List<RestorableApp> {
+        val recordedRemoved = store.all()
+        val recordedDisabled = disabledStore.all()
+        fun fallback() =
+            (recordedRemoved.map { RestorableApp(it, RestoreKind.REMOVED) } +
+                recordedDisabled.map { RestorableApp(it, RestoreKind.DISABLED) }).sortedBy { it.packageName }
+        val svc = shizuku.service ?: return fallback()
+
         val all = call { svc.listPackages(userId, true) }
         val installed = call { svc.listPackages(userId, false) }
-        if (!all.isSuccess || !installed.isSuccess) return recorded.sorted()
-        val uninstalled = PackageListParser.parse(all.output) - PackageListParser.parse(installed.output)
-        val relevant = uninstalled.filter { it in recorded || it in KnownBrowsers.PACKAGES }.toSet()
-        store.retainOnly(relevant)
-        return relevant.sorted()
+        val disabledResult = call { svc.listDisabledPackages(userId) }
+        if (!all.isSuccess || !installed.isSuccess || !disabledResult.isSuccess) return fallback()
+
+        val removed = (PackageListParser.parse(all.output) - PackageListParser.parse(installed.output))
+            .filter { it in recordedRemoved || it in KnownBrowsers.PACKAGES }.toSet()
+        val disabled = PackageListParser.parse(disabledResult.output)
+            .filter { it in recordedDisabled || it in KnownBrowsers.PACKAGES }.toSet()
+        store.retainOnly(removed)
+        disabledStore.retainOnly(disabled)
+        return (removed.map { RestorableApp(it, RestoreKind.REMOVED) } +
+            disabled.map { RestorableApp(it, RestoreKind.DISABLED) }).sortedBy { it.packageName }
     }
 
     private inline fun call(block: () -> String?): CommandResult =

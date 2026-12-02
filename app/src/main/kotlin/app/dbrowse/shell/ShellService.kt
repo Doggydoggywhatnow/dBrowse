@@ -22,4 +22,13 @@ class ShellService : IShellService.Stub() {
 
     override fun listPackages(userId: Int, includeUninstalled: Boolean): String =
         ops.listPackages(userId, includeUninstalled).encode()
+
+    override fun disableForUser(packageName: String, userId: Int): String =
+        ops.disableForUser(packageName, userId).encode()
+
+    override fun enableForUser(packageName: String, userId: Int): String =
+        ops.enableForUser(packageName, userId).encode()
+
+    override fun listDisabledPackages(userId: Int): String =
+        ops.listDisabledPackages(userId).encode()
 }

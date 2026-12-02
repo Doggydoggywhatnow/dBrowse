@@ -155,7 +155,7 @@ class MainScreenSmokeTest {
 
     @Test fun removedTabShowsEmptyState() {
         launch()
-        compose.onNodeWithText("Removed").performClick()
+        compose.onNodeWithText("Restore").performClick()
         compose.onNodeWithText("Nothing to restore", substring = true).assertExists()
     }
 }

@@ -20,6 +20,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -81,11 +84,13 @@ fun MainScreen(viewModel: MainViewModel) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var pending by remember { mutableStateOf<BrowserApp?>(null) }
     var showPrivacy by rememberSaveable { mutableStateOf(false) }
+    var error by remember { mutableStateOf<UiEvent.Error?>(null) }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 is UiEvent.Message -> snackbar.showSnackbar(resources.getString(event.resId, *event.args))
+                is UiEvent.Error -> error = event
                 is UiEvent.LaunchSystemUninstall -> context.startActivity(
                     Intent(Intent.ACTION_DELETE, Uri.parse("package:${event.packageName}")),
                 )
@@ -135,6 +140,31 @@ fun MainScreen(viewModel: MainViewModel) {
                 viewModel.remove(browser)
             },
             onDismiss = { pending = null },
+        )
+    }
+
+    error?.let { e ->
+        AlertDialog(
+            onDismissRequest = { error = null },
+            title = { Text(e.title) },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(stringResource(R.string.error_hint), style = MaterialTheme.typography.bodySmall)
+                    SelectionContainer {
+                        Text(e.details, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { error = null }) { Text(stringResource(R.string.action_close)) } },
+            dismissButton = {
+                TextButton(onClick = {
+                    copyToClipboard(context, e.details)
+                    toastLike(context, R.string.msg_error_copied)
+                }) { Text(stringResource(R.string.action_copy)) }
+            },
         )
     }
 

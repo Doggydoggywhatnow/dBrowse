@@ -12,8 +12,8 @@ interface IShellService {
     // Destroy method reserved by Shizuku.
     void destroy() = 16777114;
 
-    // pm uninstall --user <userId> <packageName>
-    String uninstallForUser(String packageName, int userId) = 1;
+    // pm uninstall [-k] --user <userId> <packageName>   (-k = keep data, only when keepData is true)
+    String uninstallForUser(String packageName, int userId, boolean keepData) = 1;
 
     // pm install-existing --user <userId> <packageName>
     String installExisting(String packageName, int userId) = 2;

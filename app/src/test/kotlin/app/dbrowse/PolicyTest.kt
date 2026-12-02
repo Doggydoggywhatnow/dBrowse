@@ -72,9 +72,11 @@ class PolicyTest {
         ops.uninstallForUser("app.vanadium.browser", 0)
         ops.installExisting("app.vanadium.browser", 10)
         ops.listPackages(0, true)
+        ops.uninstallForUser("app.vanadium.browser", 0, keepData = true)
         assertEquals(listOf("/system/bin/pm", "uninstall", "--user", "0", "app.vanadium.browser"), seen[0])
         assertEquals(listOf("/system/bin/pm", "install-existing", "--user", "10", "app.vanadium.browser"), seen[1])
         assertEquals(listOf("/system/bin/pm", "list", "packages", "--user", "0", "-u"), seen[2])
+        assertEquals(listOf("/system/bin/pm", "uninstall", "-k", "--user", "0", "app.vanadium.browser"), seen[3])
     }
 
     @Test fun shellOpsRefusesBadInput() {

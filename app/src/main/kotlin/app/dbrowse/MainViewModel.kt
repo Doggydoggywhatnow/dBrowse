@@ -29,6 +29,7 @@ data class UiState(
 sealed interface UiEvent {
     class Message(@param:StringRes val resId: Int, vararg val args: Any) : UiEvent
     class LaunchSystemUninstall(val packageName: String) : UiEvent
+    class Error(val title: String, val details: String) : UiEvent
 }
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -83,8 +84,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val outcome = withContext(Dispatchers.IO) { uninstall(svc, browser.packageName) }
                 _state.update { it.copy(busyPackage = null) }
                 _events.trySend(
-                    if (outcome.isSuccess) UiEvent.Message(R.string.msg_removed, browser.label)
-                    else UiEvent.Message(R.string.msg_remove_failed, browser.label, outcome.output.lineSequence().firstOrNull().orEmpty()),
+                    when {
+                        !outcome.success -> UiEvent.Error(
+                            context.getString(R.string.error_remove_title, browser.label),
+                            outcome.details,
+                        )
+                        outcome.keptData -> UiEvent.Message(R.string.msg_removed_kept, browser.label)
+                        else -> UiEvent.Message(R.string.msg_removed, browser.label)
+                    },
                 )
                 refresh()
             }
@@ -112,18 +119,44 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Uninstalls for the current user. An updated system app first reverts to its factory version, so retry once. */
-    private fun uninstall(svc: IShellService, packageName: String): CommandResult {
-        var last = CommandResult(-1, "")
-        repeat(2) {
-            last = call { svc.uninstallForUser(packageName, userId) }
-            if (!last.isSuccess || !last.output.contains("Success")) return last
-            if (packageName !in installedPackages(svc)) {
-                store.add(packageName)
-                return last
-            }
+    private class Outcome(val success: Boolean, val keptData: Boolean, val details: String)
+
+    /**
+     * Removes the package for the current user. First the normal way (app data is deleted); if the
+     * system refuses, once more with `-k` (data kept), the form commonly documented for GrapheneOS.
+     * The full output of every attempt is returned so a failure can be diagnosed.
+     */
+    private fun uninstall(svc: IShellService, packageName: String): Outcome {
+        val log = StringBuilder()
+        val uid = shizuku.serverUid()
+        log.appendLine("Android user: $userId")
+        log.appendLine("Shizuku server uid: ${uid ?: "unknown"}${if (uid == 0) " (root)" else if (uid == 2000) " (adb shell)" else ""}")
+        log.appendLine("Package: $packageName")
+        log.appendLine()
+        if (attemptUninstall(svc, packageName, keepData = false, log)) {
+            store.add(packageName)
+            return Outcome(success = true, keptData = false, details = "")
         }
-        return CommandResult(-1, "still installed after removing updates")
+        if (attemptUninstall(svc, packageName, keepData = true, log)) {
+            store.add(packageName)
+            return Outcome(success = true, keptData = true, details = log.toString())
+        }
+        return Outcome(success = false, keptData = false, details = log.toString().trim())
+    }
+
+    /** One removal mode. An updated system app first reverts to its factory version, so allow a second pass. */
+    private fun attemptUninstall(svc: IShellService, packageName: String, keepData: Boolean, log: StringBuilder): Boolean {
+        val command = "pm uninstall ${if (keepData) "-k " else ""}--user $userId $packageName"
+        repeat(2) {
+            val r = call { svc.uninstallForUser(packageName, userId, keepData) }
+            log.appendLine("$ $command")
+            log.appendLine("exit ${r.exitCode}: ${r.output.ifBlank { "(no output)" }}")
+            log.appendLine()
+            if (!r.isSuccess || !r.output.contains("Success")) return false
+            if (packageName !in installedPackages(svc)) return true
+        }
+        log.appendLine("Still installed after removing updates.")
+        return false
     }
 
     private fun installedPackages(svc: IShellService): Set<String> =

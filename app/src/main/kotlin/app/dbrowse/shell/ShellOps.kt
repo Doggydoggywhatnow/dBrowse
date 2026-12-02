@@ -64,9 +64,17 @@ class ShellOps(
     private val runner: CommandRunner,
     private val pm: String = "/system/bin/pm",
 ) {
-    fun uninstallForUser(packageName: String, userId: Int): CommandResult =
-        guard(packageName, userId)
-            ?: runner.run(listOf(pm, "uninstall", "--user", userId.toString(), packageName))
+    fun uninstallForUser(packageName: String, userId: Int, keepData: Boolean = false): CommandResult =
+        guard(packageName, userId) ?: runner.run(
+            buildList {
+                add(pm)
+                add("uninstall")
+                if (keepData) add("-k")
+                add("--user")
+                add(userId.toString())
+                add(packageName)
+            },
+        )
 
     fun installExisting(packageName: String, userId: Int): CommandResult =
         guard(packageName, userId)

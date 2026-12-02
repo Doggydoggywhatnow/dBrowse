@@ -56,7 +56,11 @@
     <!-- Result messages -->
     <string name="msg_shizuku_not_ready">Shizuku is not connected.</string>
     <string name="msg_removed">%1$s removed.</string>
-    <string name="msg_remove_failed">Could not remove %1$s: %2$s</string>
+    <string name="msg_removed_kept">%1$s removed. The system refused to delete its data, so the data was kept; restoring brings it back.</string>
+    <string name="error_remove_title">Could not remove %1$s</string>
+    <string name="error_hint">This is the exact output from the system. Long-press to select, or tap Copy.</string>
+    <string name="action_copy">Copy</string>
+    <string name="msg_error_copied">Copied.</string>
     <string name="msg_restored">%1$s restored.</string>
     <string name="msg_restore_failed">Could not restore %1$s: %2$s</string>
 

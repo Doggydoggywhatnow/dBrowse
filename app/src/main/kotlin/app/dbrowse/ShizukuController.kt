@@ -108,6 +108,9 @@ class ShizukuController(private val context: Context) {
         }
     }
 
+    /** uid Shizuku's server runs as: 2000 = adb shell, 0 = root. Null when unavailable. */
+    fun serverUid(): Int? = runCatching { Shizuku.getUid() }.getOrNull()
+
     fun requestPermission() {
         runCatching { Shizuku.requestPermission(REQUEST_CODE) }
     }
@@ -119,7 +122,7 @@ class ShizukuController(private val context: Context) {
         const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
 
         // Bump whenever IShellService changes so Shizuku replaces a stale running service.
-        private const val SERVICE_VERSION = 1
+        private const val SERVICE_VERSION = 2
         private const val REQUEST_CODE = 0xdb
         private const val MIN_SHIZUKU_VERSION = 11
     }

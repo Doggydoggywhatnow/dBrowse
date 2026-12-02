@@ -14,8 +14,8 @@ class ShellService : IShellService.Stub() {
         exitProcess(0)
     }
 
-    override fun uninstallForUser(packageName: String, userId: Int): String =
-        ops.uninstallForUser(packageName, userId).encode()
+    override fun uninstallForUser(packageName: String, userId: Int, keepData: Boolean): String =
+        ops.uninstallForUser(packageName, userId, keepData).encode()
 
     override fun installExisting(packageName: String, userId: Int): String =
         ops.installExisting(packageName, userId).encode()
